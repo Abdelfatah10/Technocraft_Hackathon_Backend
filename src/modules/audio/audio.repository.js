@@ -30,7 +30,7 @@ export const findAudioById = (id) => prisma.audio.findUnique({
                 id: true,
                 text: true,
                 conversation: true,
-                geminiAnalysis: true,
+                llmAnalysis: true,
                 createdAt: true,
             },
         },

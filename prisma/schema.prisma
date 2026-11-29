@@ -80,7 +80,7 @@ model Transcription {
 
     text      String   @db.Text
     conversation Json?
-    geminiAnalysis Json?
+    llmAnalysis Json?
     localAnalysis Json?
 
     createdAt DateTime @default(now())

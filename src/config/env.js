@@ -17,8 +17,8 @@ export const ENV = {
     JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET,
     JWT_EXPIRES_IN_ACCESS: process.env.JWT_EXPIRES_IN_ACCESS,
 
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
-    GEMINI_MODEL: process.env.GEMINI_MODEL,
+    LLM_API_KEY: process.env.LLM_API_KEY,
+    LLM_MODEL: process.env.LLM_MODEL,
     LOCAL_LLM_MODEL: process.env.LOCAL_LLM_MODEL,
 
 };

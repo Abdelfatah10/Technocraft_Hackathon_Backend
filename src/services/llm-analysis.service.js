@@ -1,5 +1,5 @@
 import { AppError } from "../utils/AppError.js";
-import { generateGeminiContent } from "./gemini.service.js";
+import { generateLlmContent } from "./llm.service.js";
 
 const LANGUAGES = new Set(["DARIJA", "ARABIC", "FRENCH", "MIXED", "UNKNOWN"]);
 const CATEGORIES = new Set([
@@ -63,7 +63,7 @@ const parseAnalysis = (responseText) => {
         result = JSON.parse(responseText);
     } catch {
         throw new AppError(
-            "Gemini returned invalid transcription analysis JSON",
+            "LLM returned invalid transcription analysis JSON",
             502,
             "INVALID_TRANSCRIPTION_ANALYSIS",
         );
@@ -94,7 +94,7 @@ const parseAnalysis = (responseText) => {
         ))
     ) {
         throw new AppError(
-            "Gemini returned incomplete transcription analysis",
+            "LLM returned incomplete transcription analysis",
             502,
             "INVALID_TRANSCRIPTION_ANALYSIS",
         );
@@ -136,10 +136,10 @@ export const analyzeTranscription = async (text) => {
         text.trim(),
     ].join("\n\n");
 
-    const responseText = await generateGeminiContent(prompt, {
+    const responseText = await generateLlmContent(prompt, {
         generationConfig: analysisGenerationConfig,
     });
 
-    const geminiAnalysis = parseAnalysis(responseText);
-    return { ...geminiAnalysis, geminiAnalysis, localAnalysis: null };
+    const llmAnalysis = parseAnalysis(responseText);
+    return { ...llmAnalysis, llmAnalysis, localAnalysis: null };
 };

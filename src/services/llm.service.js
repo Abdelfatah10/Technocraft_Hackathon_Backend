@@ -1,35 +1,35 @@
 import { ENV } from "../config/env.js";
 import { AppError } from "../utils/AppError.js";
 
-const GEMINI_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
+const LLM_API_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const REQUEST_TIMEOUT_MS = 60_000;
 
-export const generateGeminiContent = async (
+export const generateLlmContent = async (
     prompt,
-    { model = ENV.GEMINI_MODEL || DEFAULT_MODEL, generationConfig } = {},
+    { model = ENV.LLM_MODEL || DEFAULT_MODEL, generationConfig } = {},
 ) => {
     if (typeof prompt !== "string" || prompt.trim() === "") {
-        throw new AppError("A prompt is required", 400, "GEMINI_PROMPT_REQUIRED");
+        throw new AppError("A prompt is required", 400, "LLM_PROMPT_REQUIRED");
     }
 
     if (typeof model !== "string" || model.trim() === "") {
-        throw new AppError("A Gemini model is required", 400, "GEMINI_MODEL_REQUIRED");
+        throw new AppError("An LLM model is required", 400, "LLM_MODEL_REQUIRED");
     }
 
-    const apiKey = ENV.GEMINI_API_KEY?.trim();
+    const apiKey = ENV.LLM_API_KEY?.trim();
     if (!apiKey) {
         throw new AppError(
-            "GEMINI_API_KEY is not configured",
+            "LLM_API_KEY is not configured",
             500,
-            "GEMINI_API_KEY_MISSING",
+            "LLM_API_KEY_MISSING",
         );
     }
 
     let response;
     try {
         response = await fetch(
-            `${GEMINI_API_BASE_URL}/${encodeURIComponent(model.trim())}:generateContent`,
+            `${LLM_API_BASE_URL}/${encodeURIComponent(model.trim())}:generateContent`,
             {
                 method: "POST",
                 headers: {
@@ -46,9 +46,9 @@ export const generateGeminiContent = async (
     } catch (error) {
         const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
         throw new AppError(
-            timedOut ? "Gemini API request timed out" : "Unable to reach Gemini API",
+            timedOut ? "LLM API request timed out" : "Unable to reach LLM API",
             timedOut ? 504 : 502,
-            timedOut ? "GEMINI_API_TIMEOUT" : "GEMINI_API_UNAVAILABLE",
+            timedOut ? "LLM_API_TIMEOUT" : "LLM_API_UNAVAILABLE",
         );
     }
 
@@ -57,17 +57,17 @@ export const generateGeminiContent = async (
         payload = await response.json();
     } catch {
         throw new AppError(
-            "Gemini API returned invalid JSON",
+            "LLM API returned invalid JSON",
             502,
-            "INVALID_GEMINI_RESPONSE",
+            "INVALID_LLM_RESPONSE",
         );
     }
 
     if (!response.ok) {
         throw new AppError(
-            payload?.error?.message || `Gemini API returned HTTP ${response.status}`,
+            payload?.error?.message || `LLM API returned HTTP ${response.status}`,
             502,
-            "GEMINI_API_ERROR",
+            "LLM_API_ERROR",
         );
     }
 
@@ -79,9 +79,9 @@ export const generateGeminiContent = async (
 
     if (!text) {
         throw new AppError(
-            "Gemini API returned no generated text",
+            "LLM API returned no generated text",
             502,
-            "EMPTY_GEMINI_RESPONSE",
+            "EMPTY_LLM_RESPONSE",
         );
     }
 

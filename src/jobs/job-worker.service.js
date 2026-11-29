@@ -8,7 +8,7 @@ import {
     chunkAudioFile,
     CHUNK_DURATION_SECONDS,
 } from "../services/audio-chunking.service.js";
-import { analyzeTranscription } from "../services/gemini-analysis.service.js";
+import { analyzeTranscription } from "../services/llm-analysis.service.js";
 import { transcribeAudioChunk } from "../services/transcription.service.js";
 
 const POLL_INTERVAL_MS = 10_000;
@@ -146,36 +146,36 @@ const classifyAndSummarize = async (job, audio, text, progressStart) => {
     await updateProgress(job.id, progressStart);
     const analysis = await analyzeTranscription(text);
     await updateProgress(job.id, progressStart + 3);
-    const geminiAnalysis = analysis.geminiAnalysis;
+    const llmAnalysis = analysis.llmAnalysis;
 
     await prisma.$transaction([
         prisma.classification.upsert({
             where: { audioId: audio.id },
             create: {
                 audioId: audio.id,
-                category: geminiAnalysis.category,
-                confidence: geminiAnalysis.confidence,
-                summary: geminiAnalysis.summary,
+                category: llmAnalysis.category,
+                confidence: llmAnalysis.confidence,
+                summary: llmAnalysis.summary,
             },
             update: {
-                category: geminiAnalysis.category,
-                confidence: geminiAnalysis.confidence,
-                summary: geminiAnalysis.summary,
+                category: llmAnalysis.category,
+                confidence: llmAnalysis.confidence,
+                summary: llmAnalysis.summary,
             },
         }),
         prisma.audio.update({
             where: { id: audio.id },
             data: {
-                language: geminiAnalysis.language,
-                wilayaNumber: geminiAnalysis.wilayaNumber,
-                location: geminiAnalysis.location,
+                language: llmAnalysis.language,
+                wilayaNumber: llmAnalysis.wilayaNumber,
+                location: llmAnalysis.location,
             },
         }),
         prisma.transcription.update({
             where: { audioId: audio.id },
             data: {
-                conversation: geminiAnalysis.conversation,
-                geminiAnalysis: analysis.geminiAnalysis,
+                conversation: llmAnalysis.conversation,
+                llmAnalysis: analysis.llmAnalysis,
                 localAnalysis: analysis.localAnalysis ?? Prisma.DbNull,
             },
         }),
