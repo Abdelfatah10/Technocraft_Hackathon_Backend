@@ -1,0 +1,186 @@
+generator client {
+    provider = "prisma-client-js"
+    output   = "../src/generated/prisma"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+
+model User {
+    id        String   @id @default(cuid())
+
+    name      String
+    email     String   @unique
+    password  String
+
+    createdAt DateTime @default(now())
+
+    audios Audio[]
+    logs   Log[]
+}
+
+model Audio {
+    id         String        @id @default(cuid())
+
+    filename   String
+    storageKey String        @unique
+    duration   Float?
+    size       Int?
+    language   AudioLanguage @default(UNKNOWN)
+    status     AudioStatus   @default(UPLOADED)
+    wilayaNumber Int?
+    location   String?
+
+    uploadedById String?
+    uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+    createdAt  DateTime      @default(now())
+
+    chunks         AudioChunk[]
+    transcription  Transcription?
+    classification Classification?
+    jobs           Job[]
+}
+
+model AudioChunk {
+    id         String @id @default(cuid())
+
+    audioId    String
+    audio Audio @relation(fields: [audioId], references: [id], onDelete: Cascade)
+
+    index      Int
+    startTime  Float
+    endTime    Float
+    storageKey String
+
+    createdAt  DateTime @default(now())
+
+    transcription TranscriptionChunk?
+
+    @@unique([audioId, index])
+}
+
+model TranscriptionChunk {
+    id          String     @id @default(cuid())
+    audioChunkId String    @unique
+    audioChunk   AudioChunk @relation(fields: [audioChunkId], references: [id], onDelete: Cascade)
+
+    text      String   @db.Text
+    createdAt DateTime @default(now())
+}
+
+model Transcription {
+    id        String   @id @default(cuid())
+
+    audioId   String   @unique
+    audio Audio @relation(fields: [audioId], references: [id], onDelete: Cascade)
+
+    text      String   @db.Text
+    conversation Json?
+    geminiAnalysis Json?
+    localAnalysis Json?
+
+    createdAt DateTime @default(now())
+}
+
+model Classification {
+    id         String              @id @default(cuid())
+
+    audioId    String              @unique
+    audio Audio @relation(fields: [audioId], references: [id], onDelete: Cascade)
+
+    category   AudioClassification @default(OTHER)
+    confidence Float?
+    summary    String?             @db.Text
+
+    createdAt  DateTime            @default(now())
+}
+
+model Log {
+    id        String   @id @default(cuid())
+
+    userId String?
+    user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+    level     LogLevel @default(INFO)
+    action    String
+    message   String?  @db.Text
+    metadata  Json?
+
+    createdAt DateTime @default(now())
+}
+
+model Job {
+    id         String    @id @default(cuid())
+
+    audioId String
+    audio   Audio  @relation(fields: [audioId], references: [id], onDelete: Cascade)
+
+    type       JobType
+    status     JobStatus @default(QUEUED)
+    progress   Int       @default(0)
+    attempts   Int       @default(0)
+    error      String?   @db.Text
+    metadata   Json?
+    
+    startedAt  DateTime?
+    finishedAt DateTime?
+
+    createdAt  DateTime  @default(now())
+    updatedAt  DateTime  @updatedAt
+
+    @@index([audioId])
+    @@index([status])
+}
+
+
+
+// Enums
+enum AudioLanguage {
+    DARIJA
+    ARABIC
+    FRENCH
+    MIXED
+    UNKNOWN
+}
+
+enum AudioClassification {
+    BILLING
+    POWER_OUTAGE
+    GAS_LEAK
+    METER_ISSUE
+    COMPLAINT
+    TECHNICAL
+    OTHER
+}
+
+enum AudioStatus {
+    UPLOADED
+    PROCESSING
+    PROCESSED
+    FAILED
+}
+
+enum LogLevel {
+    INFO
+    WARN
+    ERROR
+}
+
+enum JobType {
+    TRANSCRIPTION
+    CLASSIFICATION
+    CHUNKING
+    FULL_PIPELINE
+}
+
+enum JobStatus {
+    QUEUED
+    PROCESSING
+    COMPLETED
+    FAILED
+    CANCELLED
+}
